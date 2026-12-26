@@ -1,0 +1,26 @@
+# Secrets — never commit these
+.env
+
+# Python
+__pycache__/
+*.py[cod]
+*.pyo
+*.pyd
+.Python
+env/
+venv/
+.venv/
+*.egg-info/
+dist/
+build/
+
+# Database (local state, not needed in repo)
+backend/organiser.db
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Test artifacts
+test_output.txt
+test_result*.txt

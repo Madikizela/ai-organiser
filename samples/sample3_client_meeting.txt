@@ -1,0 +1,28 @@
+Client meeting notes - Thandi's Bakery project
+Date: this afternoon
+Present: Thandi (client), me, Dev (designer)
+
+We showed Thandi the first version of the online ordering page. She liked the layout overall but had a few 
+requests:
+
+1. She wants the hero image changed - the current one doesn't feel like her brand. Dev will send her three 
+   options by Thursday so she can pick one.
+
+2. The menu categories need to be reordered - she wants "Celebration Cakes" first, then "Bread", then 
+   "Pastries". I'll update the CMS config after this call.
+
+3. She asked whether we can add a WhatsApp button so customers can message her directly. I said yes, 
+   I'll add that this week, low effort.
+
+4. The delivery fee calculator isn't working properly for addresses outside Joburg central. I need to 
+   investigate the issue - could be the zones config. I'll flag if I need Thandi to confirm her delivery 
+   zones. Aim to fix by next Monday.
+
+5. Thandi wants a soft launch by the 15th of next month. Dev and I agreed that's doable if there are no 
+   more major changes after this round. We'll do a final review call a week before launch.
+
+Outstanding: Dev still needs to deliver the final logo files (high-res PNG and SVG). He said he'll send them 
+by end of week.
+
+Next steps summary before we hung up: Dev sends image options Thursday, I update menu order today, 
+WhatsApp button this week, delivery fix by next Monday, final review call in about three weeks.

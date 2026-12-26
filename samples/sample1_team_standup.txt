@@ -1,0 +1,20 @@
+Monday morning standup - 9am
+
+Attendees: Lerato, Sipho, Priya, me
+
+Lerato said the client dashboard is almost done but the export button is still broken. She'll fix it today and push 
+to staging by EOD.
+
+Sipho is blocked on the payment gateway integration - he needs the sandbox API credentials from the client. 
+Priya said she'll chase the client for those today, needs to be done ASAP because we're supposed to demo 
+on Wednesday.
+
+The README for the new onboarding flow hasn't been written yet - no one claimed it. I said I'd take a first 
+pass by tomorrow EOD.
+
+We agreed to do a full end-to-end test of the checkout flow on Tuesday afternoon, everyone involved.
+
+Priya also mentioned the staging server is running out of disk space. Sipho should look at that this week, 
+probably Wednesday.
+
+No blockers on my side. Next standup tomorrow same time.

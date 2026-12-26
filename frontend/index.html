@@ -1,0 +1,408 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AI Organiser</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/static/style.css" />
+</head>
+<body>
+
+  <!-- ── ONBOARDING ─────────────────────────────────────────────────────── -->
+  <div id="onboarding" class="onboarding-overlay hidden">
+    <div class="onboarding-card">
+      <div class="onboarding-steps">
+        <div class="onboarding-step active" data-step="1">
+          <div class="onboarding-icon">🧠</div>
+          <h2>Welcome to AI Organiser</h2>
+          <p>Your personal AI assistant that turns messy notes into structured action items — automatically.</p>
+        </div>
+        <div class="onboarding-step" data-step="2">
+          <div class="onboarding-icon">📋</div>
+          <h2>Paste any notes</h2>
+          <p>Meeting notes, voice transcripts, to-do dumps — paste them in and press <strong>Analyse</strong>. The AI extracts every action item with its owner, due date and priority.</p>
+        </div>
+        <div class="onboarding-step" data-step="3">
+          <div class="onboarding-icon">🎯</div>
+          <h2>Today's Plan</h2>
+          <p>Every morning, open <strong>Today's Plan</strong> to see only what needs your attention right now — high-priority and overdue tasks, in the order you choose.</p>
+        </div>
+        <div class="onboarding-step" data-step="4">
+          <div class="onboarding-icon">💬</div>
+          <h2>Ask AI anything</h2>
+          <p>Use <strong>Ask AI</strong> to query your notes in plain English. "What do I owe the client?" or "What's due this week?"</p>
+        </div>
+        <div class="onboarding-step" data-step="5">
+          <div class="onboarding-icon">🎉</div>
+          <h2>You're ready</h2>
+          <p>Try pasting the sample notes from the <code>samples/</code> folder to see it in action. Press <kbd>Ctrl+Enter</kbd> to submit quickly.</p>
+        </div>
+      </div>
+      <div class="onboarding-nav">
+        <div class="onboarding-dots" id="onboarding-dots"></div>
+        <div class="onboarding-btns">
+          <button class="secondary" id="onboarding-skip">Skip</button>
+          <button class="primary"   id="onboarding-next">Next →</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── HEADER ─────────────────────────────────────────────────────────── -->
+  <header>
+    <div class="logo">
+      <span class="logo-icon">🧠</span>
+      <span class="logo-text">AI Organiser</span>
+    </div>
+
+    <nav>
+      <button class="nav-btn active" data-view="paste">
+        <span class="nav-icon">✏️</span> Notes
+      </button>
+      <button class="nav-btn" data-view="today">
+        <span class="nav-icon">🎯</span> Today
+        <span id="today-badge" class="badge hidden"></span>
+      </button>
+      <button class="nav-btn" data-view="all">
+        <span class="nav-icon">📋</span> All Tasks
+      </button>
+      <button class="nav-btn" data-view="chat">
+        <span class="nav-icon">💬</span> Ask AI
+      </button>
+      <button class="nav-btn" data-view="history">
+        <span class="nav-icon">🕐</span> History
+      </button>
+    </nav>
+
+    <div class="header-right">
+      <button id="btn-reminders" class="icon-btn" title="Reminders">🔔</button>
+      <button id="btn-digest"    class="icon-btn" title="Weekly digest (D)">📊</button>
+      <button id="btn-shortcuts" class="icon-btn" title="Keyboard shortcuts (?)">⌨</button>
+      <button id="theme-toggle"  class="icon-btn" title="Toggle theme">🌙</button>
+    </div>
+  </header>
+
+  <!-- ── PROGRESS STRIP ─────────────────────────────────────────────────── -->
+  <div id="progress-bar-wrap" class="progress-bar-wrap hidden">
+    <div class="progress-bar-inner">
+      <span id="progress-label"></span>
+      <div class="progress-track"><div id="progress-fill" class="progress-fill"></div></div>
+      <span id="progress-pct"></span>
+    </div>
+  </div>
+
+  <main>
+
+    <!-- ── PASTE NOTES ──────────────────────────────────────────────────── -->
+    <section id="view-paste" class="view active">
+      <div class="page-header">
+        <div>
+          <h2>Paste your notes</h2>
+          <p class="hint">Drop in meeting notes, a voice transcript, a to-do dump — anything messy. <kbd>Ctrl+Enter</kbd> to submit.</p>
+        </div>
+      </div>
+
+      <div class="paste-panel">
+        <div class="textarea-wrap">
+          <textarea id="notes-input" placeholder="Paste your notes here…&#10;&#10;e.g. &quot;Standup recap: Sarah to fix login bug by Friday, James reviewing PR today, sprint demo next Tuesday 2pm…&quot;" rows="9"></textarea>
+          <button id="btn-voice" class="voice-btn" title="Click to speak your notes">🎙</button>
+        </div>
+        <div class="paste-actions">
+          <button id="btn-process" class="primary btn-lg">
+            <span class="btn-icon">✨</span> Analyse &amp; Extract
+          </button>
+          <button id="btn-clear" class="secondary">Clear</button>
+        </div>
+      </div>
+
+      <div id="process-error" class="alert alert-danger hidden"></div>
+
+      <div id="duplicate-warning" class="alert alert-warn hidden">
+        <strong>⚠ Possible duplicates detected</strong>
+        <ul id="duplicate-list"></ul>
+      </div>
+
+      <div id="result-card" class="result-card hidden">
+        <div class="result-summary">
+          <div class="result-summary-label">Summary</div>
+          <p id="result-summary-text"></p>
+          <div id="result-tags" class="tag-row"></div>
+        </div>
+        <div class="result-items">
+          <div class="result-items-header">
+            <span class="result-summary-label">Action Items</span>
+            <span id="result-count" class="count-badge"></span>
+          </div>
+          <ul id="result-items-list"></ul>
+        </div>
+      </div>
+    </section>
+
+    <!-- ── TODAY'S PLAN ──────────────────────────────────────────────────── -->
+    <section id="view-today" class="view">
+
+      <!-- Header row -->
+      <div class="page-header">
+        <div>
+          <h2>Today's Plan</h2>
+          <p class="hint" id="today-summary-line">Loading…</p>
+        </div>
+        <div class="today-controls">
+          <!-- Group toggle -->
+          <div class="segmented" id="today-group-toggle">
+            <button class="seg-btn active" data-group="priority">By Priority</button>
+            <button class="seg-btn"        data-group="project">By Project</button>
+          </div>
+          <!-- Bulk bar -->
+          <div class="bulk-actions hidden" id="today-bulk">
+            <span id="today-selected-count" class="bulk-count"></span>
+            <button class="secondary small" id="today-bulk-done">✓ Done</button>
+            <button class="danger small"    id="today-bulk-delete">🗑 Delete</button>
+            <button class="ghost small"     id="today-bulk-cancel">Cancel</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Empty state -->
+      <div id="today-empty" class="empty-state hidden">
+        <div class="empty-icon">🎉</div>
+        <div class="empty-title">You're on top of things</div>
+        <div class="empty-sub">No urgent or overdue tasks right now.</div>
+      </div>
+
+      <!-- Sections rendered by JS -->
+      <div id="today-sections"></div>
+
+    </section>
+
+    <!-- ── ALL TASKS ─────────────────────────────────────────────────────── -->
+    <section id="view-all" class="view">
+      <div class="page-header">
+        <div class="all-header">
+          <h2>All Tasks</h2>
+          <div class="search-wrap">
+            <span class="search-icon">🔍</span>
+            <input id="search-input" type="search" placeholder="Search tasks, owners, projects, tags…" />
+          </div>
+        </div>
+        <div class="bulk-actions hidden" id="all-bulk">
+          <span id="all-selected-count" class="bulk-count"></span>
+          <button class="secondary small" id="all-bulk-done">✓ Mark done</button>
+          <button class="danger small"    id="all-bulk-delete">🗑 Delete</button>
+          <button class="ghost small"     id="all-bulk-cancel">Cancel</button>
+        </div>
+      </div>
+      <div class="filter-bar">
+        <div class="filter-group">
+          <label class="toggle-label"><input type="checkbox" id="filter-open" checked /> Open</label>
+          <label class="toggle-label"><input type="checkbox" id="filter-done" /> Done</label>
+        </div>
+        <label class="filter-select-wrap">
+          Priority
+          <select id="filter-priority">
+            <option value="">Any</option>
+            <option value="1">🔴 High</option>
+            <option value="2">🟡 Medium</option>
+            <option value="3">🟢 Low</option>
+          </select>
+        </label>
+        <button class="secondary small export-btn" id="btn-export">⬇ Export CSV</button>
+      </div>
+      <div id="all-empty" class="empty-state hidden">
+        <div class="empty-icon">🔍</div>
+        <div class="empty-title">No tasks match your filters</div>
+        <div class="empty-sub">Try adjusting the filters or search term above.</div>
+      </div>
+      <ul id="all-list" class="task-list"></ul>
+    </section>
+
+    <!-- ── ASK AI ────────────────────────────────────────────────────────── -->
+    <section id="view-chat" class="view">
+      <div class="page-header">
+        <div>
+          <h2>Ask AI</h2>
+          <p class="hint">Ask anything about your notes and tasks in plain English.</p>
+        </div>
+      </div>
+
+      <div class="chat-suggestions">
+        <span class="suggestion-label">Try asking:</span>
+        <button class="suggestion-chip" data-q="What tasks are due this week?">What's due this week?</button>
+        <button class="suggestion-chip" data-q="What is overdue?">What is overdue?</button>
+        <button class="suggestion-chip" data-q="Summarise all my open tasks by project.">Summarise by project</button>
+      </div>
+
+      <div id="chat-messages" class="chat-messages"></div>
+
+      <div class="chat-input-row">
+        <input id="chat-input" type="text" placeholder="Ask something about your notes…" />
+        <button id="btn-chat-send" class="primary">Ask</button>
+      </div>
+    </section>
+
+    <!-- ── HISTORY ───────────────────────────────────────────────────────── -->
+    <section id="view-history" class="view">
+      <div class="page-header">
+        <div>
+          <h2>Note History</h2>
+          <p class="hint">Every note you've processed, with its summary and tags.</p>
+        </div>
+      </div>
+      <div id="history-empty" class="empty-state hidden">
+        <div class="empty-icon">📝</div>
+        <div class="empty-title">No notes yet</div>
+        <div class="empty-sub">Paste some notes to get started.</div>
+      </div>
+      <ul id="history-list" class="history-list"></ul>
+    </section>
+
+  </main>
+
+  <!-- ── EDIT MODAL ─────────────────────────────────────────────────────── -->
+  <div id="modal-overlay" class="modal-overlay hidden">
+    <div class="modal">
+      <button class="modal-close" id="modal-close" aria-label="Close">✕</button>
+      <h3>Edit Task</h3>
+      <div class="modal-fields">
+        <label>Task description
+          <textarea id="modal-task" rows="3"></textarea>
+        </label>
+        <div class="modal-row">
+          <label>Owner
+            <input type="text" id="modal-owner" placeholder="Unassigned" />
+          </label>
+          <label>Due Date
+            <input type="date" id="modal-due" />
+          </label>
+        </div>
+        <div class="modal-row">
+          <label>Priority
+            <select id="modal-priority">
+              <option value="1">🔴 High</option>
+              <option value="2">🟡 Medium</option>
+              <option value="3">🟢 Low</option>
+            </select>
+          </label>
+          <label>Project
+            <input type="text" id="modal-project" placeholder="e.g. Marketing" />
+          </label>
+        </div>
+        <div class="recur-row">
+          <label class="recur-check">
+            <input type="checkbox" id="modal-recurring" /> Recurring task
+          </label>
+          <select id="modal-recur-interval" class="hidden">
+            <option value="daily">Daily</option>
+            <option value="weekly">Weekly</option>
+            <option value="monthly">Monthly</option>
+          </select>
+        </div>
+      </div>
+      <div class="modal-actions">
+        <button id="modal-save"   class="primary">Save changes</button>
+        <button id="modal-delete" class="danger">Delete</button>
+        <button id="modal-cancel" class="secondary">Cancel</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── SHORTCUTS MODAL ───────────────────────────────────────────────── -->
+  <div id="shortcuts-overlay" class="modal-overlay hidden">
+    <div class="modal shortcuts-modal">
+      <button class="modal-close" id="shortcuts-close">✕</button>
+      <h3>⌨ Keyboard Shortcuts</h3>
+      <table class="shortcuts-table">
+        <tr><td><kbd>Ctrl+Enter</kbd></td><td>Submit notes for analysis</td></tr>
+        <tr><td><kbd>?</kbd></td><td>Show this panel</td></tr>
+        <tr><td><kbd>Escape</kbd></td><td>Close any open modal</td></tr>
+        <tr><td><kbd>1 – 5</kbd></td><td>Switch between views</td></tr>
+        <tr><td><kbd>D</kbd></td><td>Open weekly digest</td></tr>
+      </table>
+    </div>
+  </div>
+
+  <!-- ── DIGEST MODAL ──────────────────────────────────────────────────── -->
+  <div id="digest-overlay" class="modal-overlay hidden">
+    <div class="modal digest-modal">
+      <button class="modal-close" id="digest-close">✕</button>
+      <h3>📊 Weekly Digest</h3>
+      <div id="digest-content" class="digest-content">
+        <span class="spinner"></span> Generating your digest…
+      </div>
+    </div>
+  </div>
+
+  <!-- ── REMINDERS MODAL ──────────────────────────────────────────────── -->
+  <div id="reminders-overlay" class="modal-overlay hidden">
+    <div class="modal reminders-modal">
+      <button class="modal-close" id="reminders-close">✕</button>
+      <h3>🔔 Reminders</h3>
+
+      <div id="reminders-permission-banner" class="reminders-banner hidden">
+        <span>⚠ Browser notifications are blocked. Enable them in your browser settings to receive reminders.</span>
+      </div>
+
+      <div class="reminders-status">
+        <div class="reminders-status-row">
+          <span>Status</span>
+          <span id="reminders-status-text" class="reminders-status-badge">Off</span>
+        </div>
+        <div class="reminders-status-row">
+          <span>Next check</span>
+          <span id="reminders-next-check" class="reminders-muted">—</span>
+        </div>
+      </div>
+
+      <div class="reminders-fields">
+        <label class="reminders-toggle-row">
+          <div>
+            <div class="reminders-label">Enable reminders</div>
+            <div class="reminders-sublabel">Get a browser notification when tasks are due or overdue</div>
+          </div>
+          <label class="toggle-switch">
+            <input type="checkbox" id="reminders-enabled" />
+            <span class="toggle-track"><span class="toggle-thumb"></span></span>
+          </label>
+        </label>
+
+        <div id="reminders-options" class="reminders-options hidden">
+          <label class="reminders-field-label">
+            Check every
+            <select id="reminders-interval">
+              <option value="15">15 minutes</option>
+              <option value="30">30 minutes</option>
+              <option value="60" selected>1 hour</option>
+              <option value="120">2 hours</option>
+            </select>
+          </label>
+
+          <label class="reminders-field-label">
+            Remind me about
+            <select id="reminders-scope">
+              <option value="both" selected>Overdue + due today</option>
+              <option value="overdue">Overdue only</option>
+              <option value="today">Due today only</option>
+            </select>
+          </label>
+
+          <button class="secondary small" id="reminders-test">Send a test notification</button>
+        </div>
+      </div>
+
+      <div class="reminders-log-wrap">
+        <div class="reminders-log-label">Recent notifications</div>
+        <ul id="reminders-log" class="reminders-log">
+          <li class="reminders-log-empty">No notifications sent yet.</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast hidden"></div>
+
+  <script src="/static/app.js"></script>
+</body>
+</html>
